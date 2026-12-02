@@ -13,7 +13,14 @@ type GameProps = RoundStartPayload;
 const shouldBeInPortrait = /iPhone|iPod|Android/i.test(navigator.userAgent);
 const MIN_LENGTH = 3;
 
-function OnlineBoggle({ roomId, round, totalRounds, board, expiresAt }: GameProps) {
+function OnlineBoggle({
+  roomId,
+  round,
+  totalRounds,
+  board,
+  expiresAt,
+  submittedWords = [],
+}: GameProps) {
   const [word, setWord] = useState('');
   const [foundWords, setFoundWords] = useState<string[]>([]);
   const [currScore, setCurrScore] = useState(0);
@@ -65,7 +72,7 @@ function OnlineBoggle({ roomId, round, totalRounds, board, expiresAt }: GameProp
 
     const resetRound = () => {
       setWord('');
-      setFoundWords([]);
+      setFoundWords(submittedWords);
       setCurrScore(0);
       setHighlighted([]);
       setPrevIndex(-1);

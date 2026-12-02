@@ -210,7 +210,6 @@ function OnlineGame() {
       socket.off(SOCKET_EVENTS.GAME_CANCELLED, onGameCancelled);
 
       socket.disconnect();
-      clearSessionFromStorage();
     };
   }, []);
 
@@ -299,6 +298,7 @@ function OnlineGame() {
               totalRounds={gameInfo.totalRounds}
               board={gameInfo.board}
               expiresAt={gameInfo.expiresAt}
+              submittedWords={gameInfo.submittedWords}
             />
           </>
         ) : isWaitingRoom ? (

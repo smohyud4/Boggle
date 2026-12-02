@@ -36,6 +36,7 @@ export type RoundStartPayload = {
   board: string[];
   expiresAt: number;
   isAdmin?: boolean;
+  submittedWords?: string[];
 };
 
 export type RoundResultPlayerPayload = {

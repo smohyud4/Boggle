@@ -144,7 +144,7 @@ function removeSocketFromRoom(
     game.status = GAME_STATUS.CANCELLED;
     io.to(roomId).emit(EVENTS.GAME_CANCELLED, {
       roomId,
-      reason: 'not_enough_players',
+      reason: 'Not enough players to continue the game.',
     });
   }
 
@@ -302,6 +302,8 @@ export function registerRoomHandlers(io: Server, socket: Socket): void {
 
     const roundNumber = game.round;
     if (game.status === GAME_STATUS.ROUND_IN_PROGRESS) {
+      const submittedWords = game.roundSubmissions.get(roundNumber)?.get(playerId);
+
       socket.emit(EVENTS.ROUND_START, {
         roomId,
         round: roundNumber,
@@ -309,6 +311,9 @@ export function registerRoomHandlers(io: Server, socket: Socket): void {
         board: game.getBoardForRound(roundNumber),
         expiresAt: game.roundExpiresAt,
         isAdmin: player.isAdmin,
+        ...(submittedWords
+          ? { submittedWords: Array.from(submittedWords).map((word) => word.toLowerCase()) }
+          : {}),
       });
     } else if (game.status === GAME_STATUS.COMPLETED || game.status === GAME_STATUS.ROUND_OVER) {
       const playerResults = game.getPlayerResults(roundNumber);
