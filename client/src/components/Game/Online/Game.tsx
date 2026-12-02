@@ -14,6 +14,7 @@ import type {
   RoomJoinedPayload,
   PlayerLeftPayload,
   LobbyPlayer,
+  CancelledPayload,
 } from '../../../types/payload';
 import { ToastContainer, toast } from 'react-toastify';
 import '../index.css';
@@ -153,6 +154,19 @@ function OnlineGame() {
       }
     };
 
+    const onGameCancelled = (payload: CancelledPayload) => {
+      clearSessionFromStorage();
+
+      setError(payload.reason ?? 'Game is cancelled.');
+      setShowServerErrorModal(true);
+      setIsSubmitting({
+        join: false,
+        create: false,
+        startGame: false,
+      });
+      setIsAdvancingRound(false);
+    };
+
     socket.on('disconnect', () => {
       if (socket.active) {
         setFormError('Reconnecting...');
@@ -178,6 +192,7 @@ function OnlineGame() {
     socket.on(SOCKET_EVENTS.PLAYER_LEFT, onPlayerLeft);
     socket.on(SOCKET_EVENTS.ERROR_EVENT, onError);
     socket.on(SOCKET_EVENTS.WARNING_EVENT, onWarning);
+    socket.on(SOCKET_EVENTS.GAME_CANCELLED, onGameCancelled);
 
     socket.connect();
 
@@ -192,6 +207,7 @@ function OnlineGame() {
       socket.off(SOCKET_EVENTS.PLAYER_LEFT, onPlayerLeft);
       socket.off(SOCKET_EVENTS.ERROR_EVENT, onError);
       socket.off(SOCKET_EVENTS.WARNING_EVENT, onWarning);
+      socket.off(SOCKET_EVENTS.GAME_CANCELLED, onGameCancelled);
 
       socket.disconnect();
       clearSessionFromStorage();

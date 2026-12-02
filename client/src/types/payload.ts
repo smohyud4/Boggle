@@ -24,6 +24,11 @@ export type ErrorPayload = {
   message: string;
 } & Record<string, unknown>;
 
+export type CancelledPayload = {
+  roomId: string;
+  reason: string;
+};
+
 export type RoundStartPayload = {
   roomId: string;
   round: number;
