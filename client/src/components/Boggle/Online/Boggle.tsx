@@ -8,7 +8,7 @@ import { canSpell, formatTime, getWordScore } from '../../../utils/game';
 import { useWordList } from '../../../context/WordListContext';
 import '../index.css';
 
-type GameProps = RoundStartPayload;
+type GameProps = Omit<RoundStartPayload, 'expiresAt' | 'remainingMs'> & { deadline: number };
 
 const shouldBeInPortrait = /iPhone|iPod|Android/i.test(navigator.userAgent);
 const MIN_LENGTH = 3;
@@ -18,16 +18,20 @@ function OnlineBoggle({
   round,
   totalRounds,
   board,
-  expiresAt,
+  deadline,
   submittedWords = [],
 }: GameProps) {
   const [word, setWord] = useState('');
-  const [foundWords, setFoundWords] = useState<string[]>([]);
-  const [currScore, setCurrScore] = useState(0);
+  const [foundWords, setFoundWords] = useState<string[]>(submittedWords);
+  const [currScore, setCurrScore] = useState(
+    submittedWords.reduce((acc, w) => acc + getWordScore(w, Math.sqrt(board.length)), 0),
+  );
   const [highlighted, setHighlighted] = useState<number[]>([]);
   const [arrows, setArrows] = useState<ArrowProps[]>([]);
   const [prevIndex, setPrevIndex] = useState(-1);
-  const [secondsLeft, setSecondsLeft] = useState(() => Math.ceil((expiresAt - Date.now()) / 1000));
+  const [secondsLeft, setSecondsLeft] = useState(() =>
+    Math.max(0, Math.ceil((deadline - Date.now()) / 1000)),
+  );
   const [roundOver, setRoundOver] = useState(false);
   const [scoreAnimations, setScoreAnimations] = useState<{ id: number; points: number }[]>([]);
   const [isPortrait, setIsPortrait] = useState(
@@ -60,7 +64,7 @@ function OnlineBoggle({
 
   useEffect(() => {
     const timer = window.setInterval(() => {
-      const remainingSeconds = Math.max(0, Math.ceil((expiresAt - Date.now()) / 1000));
+      const remainingSeconds = Math.max(0, Math.ceil((deadline - Date.now()) / 1000));
       setSecondsLeft(remainingSeconds);
 
       if (remainingSeconds === 0 && !roundSubmittedRef.current) {
@@ -70,28 +74,14 @@ function OnlineBoggle({
       }
     }, 250);
 
-    const resetRound = () => {
-      setWord('');
-      setFoundWords(submittedWords);
-      setCurrScore(0);
-      setHighlighted([]);
-      setPrevIndex(-1);
-      setRoundOver(false);
-      setArrows([]);
-      roundSubmittedRef.current = false;
-      selectionActiveRef.current = false;
-    };
-
-    resetRound();
     return () => window.clearInterval(timer);
-  }, [expiresAt]);
+  }, [deadline]);
 
   useEffect(() => {
     if (roundOver) {
       socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
         roomId,
         words: foundWords,
-        timeStamp: Date.now(),
       });
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -198,7 +188,6 @@ function OnlineBoggle({
     socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
       roomId,
       words: [word],
-      timeStamp: Date.now(),
     });
 
     setFoundWords((prev) => [word, ...prev]);
@@ -221,7 +210,6 @@ function OnlineBoggle({
       socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
         roomId,
         words: [word],
-        timeStamp: Date.now(),
       });
 
       setFoundWords((prev) => [word, ...prev]);

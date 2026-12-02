@@ -70,16 +70,21 @@ function startRound(io: Server, roomId: string): void {
     totalRounds: game.totalRounds,
     board,
     expiresAt: game.roundExpiresAt,
+    remainingMs: GAME_CONFIG.ROUND_SECONDS * 1000,
   });
 
-  setTimeout(() => {
-    const currentGame = games.get(roomId);
-    if (!currentGame || currentGame.round !== roundNumber) {
-      broadCastError(io, roomId, 'Game not found.');
-      return;
-    }
-    settleRound(io, roomId, 'timer_expired');
-  }, GAME_CONFIG.ROUND_SECONDS * 1000);
+  // Settle after the grace window so final words still in transit are counted.
+  setTimeout(
+    () => {
+      const currentGame = games.get(roomId);
+      if (!currentGame || currentGame.round !== roundNumber) {
+        broadCastError(io, roomId, 'Game not found.');
+        return;
+      }
+      settleRound(io, roomId, 'timer_expired');
+    },
+    GAME_CONFIG.ROUND_SECONDS * 1000 + GAME_CONFIG.SUBMIT_GRACE_MS,
+  );
 }
 
 function settleRound(io: Server, roomId: string, reason: 'timer_expired' | 'all_submitted'): void {
@@ -310,6 +315,7 @@ export function registerRoomHandlers(io: Server, socket: Socket): void {
         totalRounds: game.totalRounds,
         board: game.getBoardForRound(roundNumber),
         expiresAt: game.roundExpiresAt,
+        remainingMs: Math.max(0, (game.roundExpiresAt ?? 0) - Date.now()),
         isAdmin: player.isAdmin,
         ...(submittedWords
           ? { submittedWords: Array.from(submittedWords).map((word) => word.toLowerCase()) }
@@ -432,13 +438,9 @@ export function registerRoomHandlers(io: Server, socket: Socket): void {
   });
 
   socket.on(EVENTS.SUBMIT_WORDS, (payload: SubmitWordsPayload) => {
-    const { roomId, words, timeStamp } = payload;
+    const { roomId, words } = payload;
     if (!roomId || typeof roomId !== 'string') {
       emitError(socket, 'Invalid room id.');
-      return;
-    }
-
-    if (!timeStamp || typeof timeStamp !== 'number') {
       return;
     }
 
@@ -462,7 +464,7 @@ export function registerRoomHandlers(io: Server, socket: Socket): void {
     }
 
     const expiryTime = game.roundExpiresAt ?? 0;
-    if (timeStamp > expiryTime + 1000) {
+    if (Date.now() > expiryTime + GAME_CONFIG.SUBMIT_GRACE_MS) {
       emitWarning(socket, 'Could not save your last word in time.', {
         roomId,
         round: game.round,

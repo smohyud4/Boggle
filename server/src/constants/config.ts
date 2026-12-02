@@ -7,6 +7,7 @@ type GAME_CONFIG_TYPE = {
   MIN_PLAYERS_TO_START: number;
   TOTAL_ROUNDS: number;
   ROUND_SECONDS: number;
+  SUBMIT_GRACE_MS: number;
   SCORE_BY_LENGTH: Record<number, Record<number, number>>;
 };
 
@@ -17,6 +18,7 @@ export const GAME_CONFIG: GAME_CONFIG_TYPE = {
   MIN_PLAYERS_TO_START: 2,
   TOTAL_ROUNDS: 3,
   ROUND_SECONDS: 180,
+  SUBMIT_GRACE_MS: 1000,
   SCORE_BY_LENGTH: {
     4: {
       3: 1,

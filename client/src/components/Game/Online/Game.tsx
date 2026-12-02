@@ -39,7 +39,7 @@ function OnlineGame() {
   const [isWaitingOnGame, setIsWaitingOnGame] = useState(false);
   const [totalRounds, setTotalRounds] = useState(0);
   const [showServerErrorModal, setShowServerErrorModal] = useState(false);
-  const [gameInfo, setGameInfo] = useState<RoundStartPayload | null>(null);
+  const [gameInfo, setGameInfo] = useState<(RoundStartPayload & { deadline: number }) | null>(null);
   const [roundResult, setRoundResult] = useState<RoundResultPayload | null>(null);
   const [isAdvancingRound, setIsAdvancingRound] = useState(false);
   const [isSubmitting, setIsSubmitting] = useState({
@@ -90,7 +90,8 @@ function OnlineGame() {
       setIsAdvancingRound(false);
       setRoomId(payload.roomId);
       setTotalRounds(payload.totalRounds);
-      setGameInfo(payload);
+      // Build the deadline on this device's clock, which may differ from the server's.
+      setGameInfo({ ...payload, deadline: Date.now() + payload.remainingMs });
 
       // Need to sync state for players rejoining
       if (payload.isAdmin) setIsAdmin(payload.isAdmin);
@@ -292,12 +293,12 @@ function OnlineGame() {
         {gameInfo !== null ? (
           <>
             <OnlineBoggle
-              key={`${gameInfo.roomId}-${gameInfo.round}`}
+              key={`${gameInfo.roomId}-${gameInfo.round}-${gameInfo.expiresAt}`}
               roomId={gameInfo.roomId}
               round={gameInfo.round}
               totalRounds={gameInfo.totalRounds}
               board={gameInfo.board}
-              expiresAt={gameInfo.expiresAt}
+              deadline={gameInfo.deadline}
               submittedWords={gameInfo.submittedWords}
             />
           </>

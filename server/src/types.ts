@@ -35,7 +35,6 @@ export type StartGamePayload = {
 export type SubmitWordsPayload = {
   roomId: string;
   words?: string[];
-  timeStamp: number;
 };
 
 export type LeaveRoomPayload = {
@@ -48,6 +47,7 @@ export type GameStartData = {
   totalRounds: number;
   board: string[];
   expiresAt: number;
+  remainingMs: number;
 };
 
 export type RoomJoinData = {

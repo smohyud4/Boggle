@@ -34,7 +34,9 @@ export type RoundStartPayload = {
   round: number;
   totalRounds: number;
   board: string[];
+  // Server-clock timestamp: identifies the round, but must not be compared to Date.now().
   expiresAt: number;
+  remainingMs: number;
   isAdmin?: boolean;
   submittedWords?: string[];
 };

@@ -33,7 +33,7 @@ When changing game rules or UI behavior, check whether the Local and Online vari
 
 - **State is in-memory only** (`state/store.ts`): `games` (roomId → `Game`), `waitingPlayers` (roomId → socketId → `Player`), `socketRoomMap`. Restarting the server drops all rooms.
 - `models/Game.ts` holds per-room state: players, rounds, board per round, per-round results, scoring totals, and reconnect grace-period timers.
-- `socket/roomHandlers.ts` registers all socket events (join/rejoin/leave, start_game, begin_round, submit_words, restart, disconnect). Round lifecycle: `startRound` emits `round_start` with `expiresAt` and sets a `setTimeout` for `ROUND_SECONDS`; `settleRound` emits `round_result` either on timer expiry or when all players have submitted.
+- `socket/roomHandlers.ts` registers all socket events (join/rejoin/leave, start_game, begin_round, submit_words, restart, disconnect). Round lifecycle: `startRound` emits `round_start` and sets a `setTimeout` for `ROUND_SECONDS` plus `SUBMIT_GRACE_MS`, after which `settleRound` emits `round_result`. Timing is server-authoritative: clients build their countdown from `remainingMs` (`expiresAt` is on the server clock and only identifies the round), and late submissions are judged by server receive time.
 - Game status machine: `GAME_STATUS` in `constants/config.ts` (lobby → round_in_progress → round_over → completed / cancelled). Tunables (board size, max players, rounds, round seconds) live in `GAME_CONFIG`.
 - Disconnects don't remove a player immediately: `Game.beginGracePeriod` waits 60s before `removeSocketFromRoom` runs, and `rejoin_room` calls `restorePlayer` to cancel it. Admin role is reassigned when the admin leaves.
 
