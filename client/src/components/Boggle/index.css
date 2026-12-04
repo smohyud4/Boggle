@@ -212,8 +212,8 @@
   font-weight: 700;
 }
 
-.invalid {
-  animation: flash-red 1s ease-in-out;
+.invalid::placeholder {
+  animation: shake 0.5s ease-in-out;
 }
 
 .points-fly {
@@ -249,15 +249,18 @@
   cursor: pointer;
 }
 
-@keyframes flash-red {
-  0% {
-    color: rgba(255, 0, 0, 0.86);
-  }
-  50% {
-    color: transparent;
-  }
+@keyframes shake {
+  0%,
   100% {
-    color: rgba(255, 0, 0, 0.86);
+    transform: translateX(0);
+  }
+  20%,
+  60% {
+    transform: translateX(-5px);
+  }
+  40%,
+  80% {
+    transform: translateX(5px);
   }
 }
 

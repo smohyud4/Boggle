@@ -34,6 +34,7 @@ function OnlineBoggle({
   );
   const [roundOver, setRoundOver] = useState(false);
   const [scoreAnimations, setScoreAnimations] = useState<{ id: number; points: number }[]>([]);
+  const [errorAnimations, setErrorAnimations] = useState<{ id: number; message: string }[]>([]);
   const [isPortrait, setIsPortrait] = useState(
     window.matchMedia('(orientation: portrait)').matches,
   );
@@ -44,6 +45,13 @@ function OnlineBoggle({
   const selectionActiveRef = useRef(false);
   const roundSubmittedRef = useRef(false);
   const inputRef = useRef<HTMLInputElement>(null);
+
+  const placeHolder =
+    scoreAnimations.length > 0
+      ? 'Nice!'
+      : errorAnimations.length > 0
+        ? errorAnimations[errorAnimations.length - 1].message
+        : 'Build a word';
 
   const ROWS = Math.sqrt(board.length);
   const COLS = ROWS;
@@ -92,6 +100,16 @@ function OnlineBoggle({
     setScoreAnimations((prev) => [...prev, { id, points }]);
     window.setTimeout(() => {
       setScoreAnimations((prev) => prev.filter((a) => a.id !== id));
+    }, 1000);
+  };
+
+  const triggerErrorAnimation = (message: string) => {
+    const id = Date.now() + Math.floor(Math.random() * 1000);
+    setErrorAnimations((prev) => [...prev, { id, message }]);
+    inputRef.current?.classList.add('invalid');
+    setTimeout(() => {
+      inputRef.current?.classList.remove('invalid');
+      setErrorAnimations((prev) => prev.filter((a) => a.id !== id));
     }, 1000);
   };
 
@@ -165,34 +183,32 @@ function OnlineBoggle({
     setPrevIndex(index);
   };
 
-  const isValidWord = (word: string) => {
-    return (
-      word.length >= MIN_LENGTH &&
-      !foundWords.includes(word) &&
-      validWords.has(word) &&
-      canSpell(board, word)
-    );
+  const getValidMessage = (word: string, isTyped: boolean): string => {
+    if (word.length < MIN_LENGTH) return 'Too short.';
+    if (foundWords.includes(word)) return 'Already found.';
+    if (!validWords.has(word)) return 'Not in word list.';
+    if (isTyped && !canSpell(board, word)) return "Can't spell.";
+
+    return 'valid';
   };
 
   const handleCheckWord = () => {
-    if (!isValidWord(word)) {
-      inputRef.current?.classList.add('invalid');
-      setTimeout(() => {
-        inputRef.current?.classList.remove('invalid');
-      }, 1000);
-      return;
+    const message = getValidMessage(word, true);
+    if (message === 'valid') {
+      const score = getWordScore(word, ROWS);
+
+      socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
+        roomId,
+        words: [word],
+      });
+
+      setFoundWords((prev) => [word, ...prev]);
+      setCurrScore((prev) => prev + score);
+      triggerScoreAnimation(score);
+    } else {
+      triggerErrorAnimation(message);
     }
 
-    const score = getWordScore(word, ROWS);
-
-    socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
-      roomId,
-      words: [word],
-    });
-
-    setFoundWords((prev) => [word, ...prev]);
-    setCurrScore((prev) => prev + score);
-    triggerScoreAnimation(score);
     setWord('');
     setHighlighted([]);
     setPrevIndex(-1);
@@ -204,7 +220,8 @@ function OnlineBoggle({
 
     selectionActiveRef.current = false;
 
-    if (word.length >= MIN_LENGTH && validWords.has(word) && !foundWords.includes(word)) {
+    const message = getValidMessage(word, false);
+    if (message === 'valid') {
       const score = getWordScore(word, ROWS);
 
       socket.emit(SOCKET_EVENTS.SUBMIT_WORDS, {
@@ -215,6 +232,8 @@ function OnlineBoggle({
       setFoundWords((prev) => [word, ...prev]);
       setCurrScore((prev) => prev + score);
       triggerScoreAnimation(score);
+    } else {
+      triggerErrorAnimation(message);
     }
 
     setWord('');
@@ -288,7 +307,7 @@ function OnlineBoggle({
                 onChange={handleOnChange}
                 onKeyDown={handleKeyDown}
                 maxLength={25}
-                placeholder={scoreAnimations.length > 0 ? 'Nice!' : 'Build a word'}
+                placeholder={placeHolder}
               />
               {scoreAnimations.map((anim) => (
                 <div key={anim.id} className="points-fly">
